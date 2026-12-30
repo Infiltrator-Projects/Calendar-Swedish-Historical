@@ -1,42 +1,7 @@
-# Swedish Historical Calendar — computational and historical model
+# Swedish Historical Calendar · model
 
-| Field | Value |
-| --- | --- |
-| Stable provider ID | `swedish-historical` |
-| Resource kind | `calendar` |
-| Canonical compiled name | `Swedish Historical Calendar.so` |
-| Intended installation | `/System/Resources/Calendars/Swedish Historical Calendar.so` |
+[Complete reference](reference/README.md) · [Rebuild and test](reference/REBUILD.md) · [Coverage register](reference/COVERAGE.md)
 
-## Maintained model
+Sweden, including present-day Finland, began a gradual transition by omitting the Julian leap day of 1700. The planned omissions of 1704 and 1708 did not take place. In 1712 Sweden returned to the Julian reckoning with a second leap day. In 1753 it moved to Gregorian dates in one step.
 
-Swedish exceptional 1700–1753 civil chronology, including 30 February 1712 and March 1753 Gregorian switch.
-
-## Historical scope / fidelity limitation
-
-**Implemented interpretation:** Swedish historically exceptional civil dates.
-
-**Fidelity boundary:** Earlier dates use Julian labels, after the 1753 changeover Gregorian labels; no imaginary perpetual Swedish calendar.
-
-This is an account of the implemented model, not a claim that a particular mathematical projection was observed or officially used in every historical period. Where the source model uses approximations, retrospective continuation or external ICU/CLDR authorities, that distinction must remain explicit.
-
-## Observable behaviour
-
-The provider owns fields, localized formatting, period starts and navigation. Field extraction determines the supported date domain; every other operation must reject the same invalid input. Switching calendar presentation cannot rewrite canonical instants or event ordering.
-
-## Unsupported inputs and reproducibility
-
-Missing providers are unavailable; consumers must not substitute a different provider with a similar name. Malformed or out-of-range inputs must return an explicit failure without modifying outputs. Module metadata must convey its true ID and kind, independent of filename ordering.
-
-## Provenance
-
-The model and boundary above are documented from the current resource build map, Calendar model matrix and Common historical-fidelity audit. Independent qualification and unresolved limitations are now recorded in [the forensic audit](FORENSIC-AUDIT.md).
-
-- [Libraries/Common temporal sources](https://github.com/Infiltrator-Projects/Libraries/tree/main/resources/temporal)
-- [Current canonical build catalogue](https://github.com/Infiltrator-Projects/Libraries/blob/main/resources/temporal/Makefile)
-- [Calendar chronology and clock models](https://github.com/Infiltrator-Projects/Calendar/blob/main/docs/MODELS.md)
-- [Historical fidelity audit](https://github.com/Infiltrator-Projects/Libraries/blob/main/docs/TEMPORAL_HISTORICAL_FIDELITY.md)
-- [Temporal discovery and executable provider ABI](https://github.com/Infiltrator-Projects/Libraries/blob/main/docs/TEMPORAL_PROVIDERS.md)
-
-## Source copy status
-
-The model-specific implementation and required helpers are now copied into this repository. Its behaviour was compared with the original Common 1.19.78 provider; this adds copy-regression evidence, not a new independent historical audit. See [source provenance](../SOURCE.md) and [validation results](../VALIDATION-RESULTS.json). The original Common implementation remains in place.
+For a valid Swedish label through 28 February 1700 use its Julian day number. For 1 March 1700 through 29 February 1712 use the Julian value minus one. Give 30 February 1712 its own JDN 2346425 and set special. For 1 March 1712 through 17 February 1753 use the Julian value. From 1 March 1753 use the Gregorian value. Reject 29 February 1700 and 18–28 February 1753 on inverse lookup. At each change take differences of neighbouring month starts to obtain legal month lengths.

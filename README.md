@@ -1,28 +1,27 @@
 # Swedish Historical Calendar
 
-InfiltratorOS calendar provider `swedish-historical` for the version 1 temporal API.
+Sweden, including present-day Finland, began a gradual transition by omitting the Julian leap day of 1700. The planned omissions of 1704 and 1708 did not take place. In 1712 Sweden returned to the Julian reckoning with a second leap day. In 1753 it moved to Gregorian dates in one step.
 
-The model follows Sweden’s exceptional civil dates from 1700 to 1753. February 1712 had 30 days. The Gregorian changeover followed 17 February 1753.
+The InfiltratorOS calendar resource `swedish-historical` implements the [Swedish Historical Calendar reference](docs/reference/README.md). The reference covers the selected historical convention, calculations, numerical limits, worked examples, vocabulary, public interface and sources.
 
-## Build and test
+- [Offline reconstruction and independent testing](docs/reference/REBUILD.md)
+- [Feature and evidence register](docs/reference/COVERAGE.md)
+- [Illustrated reading guide](docs/GUIDE.pdf)
+- [Source history](SOURCE.md)
 
-Use a recursive checkout, GCC with C++20 support, GNU Make, Bash and binutils. The pinned Common checkout provides the public headers and fixture runner.
+## Build and verify
 
-    make -j2
-    make check
-    make sanitise
-    make benchmark BASELINE="/absolute/path/to/previous/Swedish Historical Calendar.so"
+Use a native GNU/Linux C++20 toolchain with Make, Bash and binutils. The public declarations are included. No Common source checkout or third-party development library is required for a normal build or test.
 
-The portable build produces `build/Swedish Historical Calendar.so`. The benchmark reports median thread CPU time over seven alternating runs per implementation. Each run uses the same 4,096 inputs.
+```sh
+make -j2
+make check
+make audit-authorities
+make sanitise
+```
 
-## Design
+The portable resource is `build/Swedish Historical Calendar.so`. Use `make deb` in a clean Git checkout for the portable Debian package or `make native-deb` for profile-guided compilation. The existing release workflow retains its source and Common revision identities.
 
-`src/model.hpp` defines the supported range, conversion from Julian day numbers and navigation. `src/display.hpp` handles all five display parts. `src/provider.cpp` checks ABI arguments and commits outputs only on success. The exported resource and provider tables are immutable. The formatter uses a bounded stack buffer and the caller owns the final text.
+## Model boundary
 
-The regression suite keeps the earlier reference and accuracy vectors. It also checks both date limits, all days in a continuous modern interval, period transitions, zero moves, UTF-8 byte lengths and failed writes. The expected labels in the ABI checks come from the prior release.
-
-## Packaging
-
-`make deb` builds the portable Debian package. `make native-deb` uses profile feedback on the build machine. Both keep the existing module path `/System/Resources/Calendars/Swedish Historical Calendar.so` and ship the existing guide. Branch checks run in isolated installation roots. Only main can publish a release.
-
-See [the calendar model](docs/MODEL.md) and [source provenance](SOURCE.md). Earlier validation and forensic records are historical.
+Preserve the unusual labels in their own chronology. Feeding the Swedish triple through a Gregorian date constructor first would discard the very information the calendar represents. Only the extra date in 1712 sets the special flag.
