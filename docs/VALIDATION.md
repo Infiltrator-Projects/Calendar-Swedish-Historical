@@ -1,3 +1,5 @@
+> Historical notes for the previous implementation at `b97ce6107395`. See the [current build and test](../README.md#build-and-test).
+
 # Swedish Historical Calendar — copy validation
 
 ## Completed checks

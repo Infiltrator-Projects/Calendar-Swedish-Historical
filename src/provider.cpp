@@ -1,125 +1,56 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* Independently installed calendar. No Calendar application ABI is exported. */
-#include <infiltratr/core.h>
-#include <infiltratr/temporal_calendar.h>
-#include <glib.h>
-extern "C" {
-#include "calendar-engine-types.h"
-#include "calendar-arithmetic.h"
-#include "calendar-custom.h"
-#include "calendar-historical.h"
-#include "calendar-swedish.h"
-#include "icu-calendar.h"
-#include "catalogue.h"
-#include "julian-day.h"
-}
-#include <string.h>
+// Copyright (C) 1993-2026 Shannon Smith
+#include "model.hpp"
+#include "display.hpp"
 
-static gboolean
-swedish_fields(gint64 jdn,
-               CalendarCalendarFields *fields)
-{
-    if (jdn < calendar_julian_to_jdn(G_MININT, 1, 1) ||
-        jdn > calendar_gregorian_to_jdn(G_MAXINT, 12, 31))
-        return FALSE;
-    calendar_swedish_fields_from_jdn(jdn, fields);
-    return TRUE;
-}
+namespace {
+using namespace calendar;
+using API = InfiltratrTemporalCalendarProvider;
+using Info = InfiltratrTemporalResourceMetadata;
 
-static gchar *
-swedish_format(gint64 jdn,
-               CalendarDatePart part)
-{
-    CalendarCalendarFields fields;
-
-    calendar_swedish_fields_from_jdn(jdn, &fields);
-    return calendar_swedish_format(&fields, part);
-}
-
-static bool fields(const InfiltratrTemporalCalendarProvider *self,
-    int64_t jdn, InfiltratrTemporalCalendarFields *result)
-{
-    CalendarCalendarFields value;
-    (void)self;
-    if (result == NULL || !swedish_fields(jdn,&value))
-        return false;
-    *result = InfiltratrTemporalCalendarFields{
-        value.year, value.month, value.day, value.auxiliary, value.special != FALSE };
+bool fields(const API* self, Day j, Date* out) noexcept {
+    if (!self || !out || !valid(j)) return false;
+    Date d{};
+    if (!readDate(j,d)) return false;
+    *out = d;
     return true;
 }
-static bool format(const InfiltratrTemporalCalendarProvider *self,
-    int64_t jdn, InfiltratrTemporalCalendarDatePart part,
-    char *buffer, size_t capacity, size_t *length)
-{
-    gchar *text;
-    CalendarCalendarFields validated_fields;
-    (void)self;
-    if (buffer == NULL || capacity == 0U ||
-        part < INFILTRATR_TEMPORAL_CALENDAR_DATE_PART_DAY ||
-        part > INFILTRATR_TEMPORAL_CALENDAR_DATE_PART_FULL ||
-        !swedish_fields( jdn, &validated_fields))
-        return false;
-    /* Field conversion owns supported chronology. Formatting must not ask
-     * ICU to invent dates outside a bounded arithmetic provider's range. */
-    text = swedish_format(jdn, (CalendarDatePart)part);
-    if (text == NULL || *text == '\0') { g_free(text); return false; }
-    const size_t size = strlen(text);
-    if (size >= capacity) { g_free(text); return false; }
-    memcpy(buffer,text,size+1U);
-    if (length != NULL) *length=size;
-    g_free(text);
+bool format(const API* self, Day j, Part part, char* dst, size_t cap, size_t* size) noexcept {
+    if (!self || !dst || cap==0 || part<dayPart || part>fullPart || !valid(j)) return false;
+    Date d{};
+    if (!readDate(j,d)) return false;
+    Text value;
+    render(value,j,d,part);
+    return value.commit(dst,cap,size);
+}
+bool start(const API* self, Day j, Day* out) noexcept {
+    if (!self || !out || !valid(j)) return false;
+    Day result;
+    if (!first(j,result) || !valid(result)) return false;
+    *out = result;
     return true;
 }
-static bool start(const InfiltratrTemporalCalendarProvider *self,
-    int64_t jdn, int64_t *result)
-{
-    CalendarCalendarFields value;
-    InfiltratrTemporalCalendarFields checked{};
-    if (result == nullptr || !fields(self,jdn,&checked))
-        return false;
-    const int64_t candidate=calendar_swedish_month_start(jdn);
-    if (!swedish_fields(candidate,&value)) return false;
-    *result=candidate;
+template<bool byYear>
+bool navigate(const API* self, Day j, int32_t amount, Day* out) noexcept {
+    if (!self || !out || !valid(j)) return false;
+    Day result = j;
+    if (amount && !move(j,Day(amount),byYear,result)) return false;
+    if (!valid(result)) return false;
+    *out = result;
     return true;
 }
-static bool navigate(const InfiltratrTemporalCalendarProvider *self,
-    int64_t jdn,int32_t amount,int64_t *result,bool by_year)
-{
-    CalendarCalendarFields value;
-    InfiltratrTemporalCalendarFields checked{};
-    if (result == nullptr || !fields(self,jdn,&checked))
-        return false;
-    const int64_t candidate=by_year
-        ? calendar_swedish_add_years(jdn,amount)
-        : calendar_swedish_add_months(jdn,amount);
-    if (!swedish_fields(candidate,&value)) return false;
-    *result=candidate;
-    return true;
+
+constexpr Info info { sizeof(Info), INFILTRATR_TEMPORAL_RESOURCE_METADATA_ABI,
+    INFILTRATR_TEMPORAL_RESOURCE_CALENDAR, id, name, false, false, false };
+constexpr API provider { sizeof(API), INFILTRATR_TEMPORAL_CALENDAR_PROVIDER_ABI,
+    id, fields, format, start, navigate<false>, navigate<true> };
 }
-static bool periods(const InfiltratrTemporalCalendarProvider *self,
-    int64_t jdn,int32_t amount,int64_t *result)
-{ return navigate(self,jdn,amount,result,false); }
-static bool years(const InfiltratrTemporalCalendarProvider *self,
-    int64_t jdn,int32_t amount,int64_t *result)
-{ return navigate(self,jdn,amount,result,true); }
-static const InfiltratrTemporalResourceMetadata metadata = {
-    sizeof(InfiltratrTemporalResourceMetadata),
-    INFILTRATR_TEMPORAL_RESOURCE_METADATA_ABI,
-    INFILTRATR_TEMPORAL_RESOURCE_CALENDAR,RESOURCE_ID,INFILTRATR_TEMPORAL_DISPLAY_NAME,false,false,false
-};
-static const InfiltratrTemporalCalendarProvider provider = {
-    sizeof(InfiltratrTemporalCalendarProvider),
-    INFILTRATR_TEMPORAL_CALENDAR_PROVIDER_ABI,RESOURCE_ID,
-    fields,format,start,periods,years
-};
-#if defined(_WIN32)
-#define RESOURCE_EXPORT __declspec(dllexport)
-#else
-#define RESOURCE_EXPORT __attribute__((visibility("default")))
+extern "C" [[gnu::visibility("default")]]
+const Info* infiltratr_temporal_resource_metadata_v1() noexcept { return &info; }
+extern "C" [[gnu::visibility("default")]]
+const API* infiltratr_temporal_calendar_provider_v1() noexcept { return &provider; }
+
+#if defined(__SSP_STRONG__) && !__STDC_HOSTED__
+extern "C" [[gnu::visibility("hidden"), gnu::used, noreturn]]
+void __stack_chk_fail() noexcept { __builtin_trap(); }
 #endif
-extern "C" {
-RESOURCE_EXPORT const InfiltratrTemporalResourceMetadata *infiltratr_temporal_resource_metadata_v1(void);
-RESOURCE_EXPORT const InfiltratrTemporalCalendarProvider *infiltratr_temporal_calendar_provider_v1(void);
-RESOURCE_EXPORT const InfiltratrTemporalResourceMetadata *infiltratr_temporal_resource_metadata_v1(void) { return &metadata; }
-RESOURCE_EXPORT const InfiltratrTemporalCalendarProvider *infiltratr_temporal_calendar_provider_v1(void) { return &provider; }
-}
