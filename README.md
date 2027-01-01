@@ -23,3 +23,7 @@ The portable resource is `build/Swedish Historical Calendar.so`. Use `make deb` 
 ## Model boundary
 
 Preserve the unusual labels in their own chronology. Feeding the Swedish triple through a Gregorian date constructor first would discard the very information the calendar represents. Only the extra date in 1712 sets the special flag.
+
+## Installed files
+
+The portable and native packages install `/System/Libraries/Calendars/Swedish Historical.so` and `/System/Resources/Manuals/Calendars/Swedish Historical.pdf`. The package identifier remains `calendar-swedish-historical`.
