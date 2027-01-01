@@ -20,7 +20,6 @@
   "model": "The provider uses Julian labels before the 1700 exception, the adjusted Swedish chronology until the 1712 restoration, ordinary Julian labels until the 1753 switch and Gregorian labels thereafter.",
   "limits": "Historical date labels must be compared by their underlying day coordinate. Neighbouring countries may have labelled the same day differently.",
   "sources": [
-    "Timeanddate overview of Sweden's February 30: https://www.timeanddate.com/date/february-30.html",
     "Provider evidence: https://github.com/Infiltrator-Projects/Calendar-Swedish-Historical/blob/main/docs/MODEL.md"
   ]
 }
